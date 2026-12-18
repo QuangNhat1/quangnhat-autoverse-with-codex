@@ -1,6 +1,5 @@
 "use client";
-import dynamic from "next/dynamic";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, lazy, Suspense } from "react";
 import {
   Maximize,
   Minimize,
@@ -15,86 +14,157 @@ import {
   Moon,
   Orbit as Spin,
   X,
+  CircleDot,
+  Flashlight,
+  Lightbulb,
+  ChevronRight,
+  Move3D,
 } from "lucide-react";
-import Orbit from "../components/Orbit";
-import { car, colors } from "../data/car";
-import { inspect } from "../components/glb.mjs";
-const Viewer = dynamic(() => import("../components/Viewer"), { ssr: false });
+import { car, defaults } from "../data/car";
+import { views } from "../data/views";
+import { loadAsset, type Asset, type Source } from "../components/assets";
+import { Configurator } from "../components/Configurator";
+const Viewer = lazy(() => import("../components/Viewer"));
+
 export default function Page() {
-  const [vi, V] = useState(false),
-    [page, P] = useState(0),
-    [file, F] = useState<ArrayBuffer>(),
-    [loading, L] = useState(""),
-    [error, E] = useState(false),
-    [ready, R] = useState(false),
-    [white, W] = useState(false),
-    [spin, S] = useState(false),
-    [view, A] = useState({ id: 0 }),
-    [paint, C] = useState(""),
-    [hidden, H] = useState(false),
-    [full, M] = useState(false),
-    [photos, G] = useState<string[]>([]);
-  const input = useRef<HTMLInputElement>(null);
+  const [vi, setVi] = useState(false),
+    [page, navigate] = useState(0),
+    [softwareGPU, setSoftwareGPU] = useState(false),
+    [asset, setAsset] = useState<Asset>(),
+    [source, setSource] = useState<{ input: Source }>(),
+    [progress, setProgress] = useState(0),
+    [error, setError] = useState(false),
+    [ready, setReady] = useState(false),
+    [white, setWhite] = useState(false),
+    [spin, setSpin] = useState(false),
+    [view, setView] = useState({ id: 0 }),
+    [settings, configure] = useState(defaults),
+    [hidden, hide] = useState(false),
+    [full, setFull] = useState(false),
+    [photos, setPhotos] = useState<string[]>([]),
+    [showPoints, setPoints] = useState(false);
+  const input = useRef<HTMLInputElement>(null),
+    markers = useRef<HTMLDivElement>(null);
   const t = (en: string, vn: string) => (vi ? vn : en);
   const nav = vi
     ? ["Trang chủ", "Khám phá", "Tùy chỉnh", "Thông số", "Thư viện"]
     : ["Home", "Explore", "Configurator", "Specifications", "Gallery"];
+  const hero = page === 0,
+    studio = page === 1 || page === 2,
+    config = page === 2,
+    known = !!asset?.trusted,
+    focus = known ? car.points[view.id - views.length] : undefined;
+  const points = showPoints && page === 1 && known && !focus && !hidden;
   useEffect(() => {
     document.documentElement.lang = vi ? "vi" : "en";
   }, [vi]);
   useEffect(() => {
-    const f = () => M(!!document.fullscreenElement);
+    const context = document.createElement("canvas").getContext("webgl2");
+    if (!context) {
+      fail();
+      return;
+    }
+    const debug = context.getExtension("WEBGL_debug_renderer_info");
+    const software =
+      debug &&
+      /swiftshader|llvmpipe|software rasterizer/i.test(
+        context.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+      );
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    setSoftwareGPU(!!software);
+    setSource({
+      input: software
+        ? "low"
+        : window.matchMedia("(max-width: 900px)").matches
+          ? "medium"
+          : "high",
+    });
+    const f = () => setFull(!!document.fullscreenElement);
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") hide(false);
+    };
     document.addEventListener("fullscreenchange", f);
-    return () => document.removeEventListener("fullscreenchange", f);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("fullscreenchange", f);
+      document.removeEventListener("keydown", escape);
+    };
   }, []);
   function fail() {
-    H(false);
-    E(true);
-    R(false);
-    F(undefined);
-    L("");
+    hide(false);
+    setError(true);
+    setReady(false);
+    setAsset(undefined);
   }
-  function open(f: File) {
-    E(false);
-    R(false);
-    F(undefined);
-    L("0%");
-    const reader = new FileReader();
-    reader.onprogress = (e) => {
-      if (e.lengthComputable) L(Math.floor((100 * e.loaded) / e.total) + "%");
-    };
-    reader.onerror = fail;
-    reader.onload = () => {
-      try {
-        const bytes = reader.result as ArrayBuffer;
-        inspect(bytes);
-        if (!document.createElement("canvas").getContext("webgl2"))
-          throw Error();
-        F(bytes);
-        L("100%");
-      } catch {
-        fail();
-      }
-    };
-    reader.readAsArrayBuffer(f);
+  function open(value: Source) {
+    setSpin(false);
+    setError(false);
+    setReady(false);
+    setAsset(undefined);
+    setProgress(0);
+    setSource({ input: value });
+  }
+  useEffect(() => {
+    if (!source) return;
+    const controller = new AbortController();
+
+    loadAsset(source.input, controller.signal, setProgress)
+      .then((a) => {
+        if (!controller.signal.aborted) setAsset(a);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) fail();
+      });
+    return () => controller.abort();
+  }, [source]);
+  function preset(id: number) {
+    setSpin(false);
+    setView({ id });
+  }
+  function go(id: number) {
+    if (id === 0 && asset && !known) open("medium");
+    if (id === 0 || hero || focus) preset(0);
+    if (id !== 1) setPoints(false);
+    navigate(id);
   }
   function capture() {
     const canvas = document.querySelector("canvas");
-    if (canvas) G((p) => [canvas.toDataURL("image/png"), ...p].slice(0, 6));
+    if (!canvas) return;
+    const url = canvas.toDataURL("image/png");
+    setPhotos((old) => [url, ...old].slice(0, 6));
   }
-  const studio = page === 1 || page === 2;
-  useEffect(() => {
-    if (!studio) R(false);
-  }, [studio]);
   const choose = (
     <button
-      className="primary"
-      disabled={!!loading}
+      title={t("Open local GLB", "Mở GLB trên máy")}
       onClick={() => input.current?.click()}
     >
       <Box />
-      {t("Open local GLB", "Mở GLB trên máy")}
+      {!ready && t("Open local GLB", "Mở GLB trên máy")}
     </button>
+  );
+  const quality = (
+    <select
+      aria-label={t("Quality", "Chất lượng")}
+      value={asset?.version || "local"}
+      onChange={(e) =>
+        open(
+          e.target.value === "medium"
+            ? "medium"
+            : e.target.value === "low"
+              ? "low"
+              : "high",
+        )
+      }
+    >
+      {(!known || asset?.version === "ultra") && (
+        <option value={asset?.version || "local"} disabled>
+          {asset?.version === "ultra" ? "Ultra" : t("Local", "Tệp")}
+        </option>
+      )}
+      <option value="high">{t("High", "Cao")}</option>
+      <option value="medium">{t("Medium", "Vừa")}</option>
+      <option value="low">{t("Low", "Nhẹ")}</option>
+    </select>
   );
   return (
     <main>
@@ -104,50 +174,124 @@ export default function Page() {
         ref={input}
         accept=".glb"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) open(f);
+          const file = e.target.files?.[0];
+          if (file) {
+            if (hero) navigate(1);
+            preset(0);
+            open(file);
+          }
           e.target.value = "";
         }}
       />
       {!hidden && (
         <header>
-          <button className="brand" onClick={() => P(0)}>
+          <button className="brand" onClick={() => go(0)}>
             <i />
             AUTOVERSE
           </button>
           <nav>
-            {nav.map((n, i) => (
+            {nav.map((item, i) => (
               <button
-                key={n}
+                key={i}
                 aria-current={page === i ? "page" : undefined}
-                onClick={() => P(i)}
+                onClick={() => go(i)}
               >
-                {n}
+                {item}
               </button>
             ))}
           </nav>
           <div className="flex gap-5">
-            <button onClick={() => V(!vi)}>{vi ? "EN" : "VI"}</button>
-            {typeof full === "boolean" && (
-              <button
-                aria-label="Fullscreen"
-                onClick={() => {
-                  if (document.fullscreenElement) document.exitFullscreen();
-                  else
-                    document.documentElement
-                      .requestFullscreen?.()
-                      .catch(() => {});
-                }}
-              >
-                {full ? <Minimize /> : <Maximize />}
-              </button>
-            )}
+            <button onClick={() => setVi(!vi)}>{vi ? "EN" : "VI"}</button>
+            <button
+              aria-label="Fullscreen"
+              onClick={() => {
+                if (document.fullscreenElement) document.exitFullscreen();
+                else
+                  document.documentElement
+                    .requestFullscreen?.()
+                    .catch(() => {});
+              }}
+            >
+              {full ? <Minimize /> : <Maximize />}
+            </button>
           </div>
         </header>
       )}
-      {page === 0 && (
-        <section className="hero">
-          <Orbit />
+      <section
+        className={
+          "stage " +
+          (hero ? "hero " : "studio ") +
+          (config ? "custom " : "") +
+          (white && ready && !hero ? "white " : "") +
+          (page > 2 ? "away" : "")
+        }
+      >
+        <div className="viewport">
+          {asset && (
+            <Suspense fallback={null}>
+              <Viewer
+                bytes={asset.bytes}
+                white={white && !hero}
+                spin={spin && studio}
+                hero={hero}
+                config={config && !hidden}
+                view={view}
+                settings={settings}
+                vehicle={car}
+                known={known}
+                softwareGPU={softwareGPU}
+                markers={markers}
+                showPoints={points}
+                onReady={() => setReady(true)}
+                onFail={fail}
+              />
+            </Suspense>
+          )}
+          {points && (
+            <div className="markers" ref={markers}>
+              {car.points.map(({ name }, i) => (
+                <button
+                  key={i}
+                  title={t(...name)}
+                  onClick={() => preset(i + views.length)}
+                >
+                  <CircleDot />
+                </button>
+              ))}
+            </div>
+          )}
+          {!ready && (
+            <div className="prompt" role="status">
+              {error ? (
+                <>
+                  <h3>
+                    {t(
+                      "Check WebGL 2 and your embedded GLB file.",
+                      "Kiểm tra WebGL 2 và tệp GLB có tài nguyên nhúng.",
+                    )}
+                  </h3>
+                  <div className="flex flex-wrap justify-center gap-4">
+                    {choose}
+                    <button onClick={() => open("low")}>
+                      {t("Retry 720S", "Tải lại 720S")}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <small>
+                    {progress === 100
+                      ? t("Preparing scene", "Đang dựng cảnh")
+                      : t("Loading model", "Đang tải mô hình")}{" "}
+                    · {progress}%
+                  </small>
+                  <progress max="100" value={progress} />
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        {hero && (
           <div className="copy">
             <small>01 &nbsp; / &nbsp; SUPER SERIES</small>
             <h1>
@@ -156,28 +300,165 @@ export default function Page() {
               <em>{car.model}</em>
             </h1>
             <p>{t("The Art of Performance", "Nghệ thuật hiệu suất")}</p>
-            <div className="flex flex-wrap gap-3">
-              <button className="primary" onClick={() => P(1)}>
+            <div className="actions">
+              <button className="primary" onClick={() => go(1)}>
                 {t("Explore in 3D", "Khám phá 3D")}
                 <ArrowUpRight />
               </button>
-              <button className="secondary" onClick={() => P(2)}>
+              <button className="secondary" onClick={() => go(2)}>
                 <SlidersHorizontal />
                 {t("Configure Your 720S", "Tùy chỉnh 720S")}
               </button>
             </div>
           </div>
-        </section>
-      )}
+        )}
+        {ready && hero && (
+          <div className="heroHint">
+            <Move3D />
+            {t("Drag to rotate", "Kéo để xoay")}
+          </div>
+        )}
+        {studio && ready && !hidden && (
+          <>
+            <div className="topbar">
+              <button title={t("Home", "Trang chủ")} onClick={() => go(0)}>
+                {known ? "McLaren 720S" : t("Local GLB", "GLB cục bộ")}
+              </button>
+              {quality}
+              {choose}
+            </div>
+            {config &&
+              (known ? (
+                <Configurator settings={settings} change={configure} vi={vi} />
+              ) : (
+                <aside>
+                  {t(
+                    "Colors require a verified 720S export.",
+                    "Cần bản 720S đã xác minh để đổi màu.",
+                  )}
+                </aside>
+              ))}
+            {focus && (
+              <aside className="focus">
+                <div className="heading">
+                  <h3>{t(...focus.name)}</h3>
+                  <button
+                    aria-label={t("Back", "Quay lại")}
+                    onClick={() => preset(0)}
+                  >
+                    <X />
+                  </button>
+                </div>
+                <p>{t(...focus.description)}</p>
+              </aside>
+            )}
+            <div className="toolbar">
+              <button title="Reset" onClick={() => preset(0)}>
+                <RotateCcw />
+              </button>
+              <select
+                aria-label="Camera"
+                value={view.id}
+                onChange={(e) => preset(+e.target.value)}
+              >
+                {views.map((v, i) => (
+                  <option key={i} value={i}>
+                    {known
+                      ? t(...v.name)
+                      : ["Perspective", "+Z", "+X", "−Z", "Rear ¾", "Top"][i]}
+                  </option>
+                ))}
+                {known &&
+                  !config &&
+                  car.points.map((p, i) => (
+                    <option key={i} value={i + views.length}>
+                      {t(...p.name)}
+                    </option>
+                  ))}
+              </select>
+              <button
+                title={t("Auto rotation", "Tự xoay")}
+                aria-pressed={spin}
+                onClick={() => setSpin(!spin)}
+              >
+                <Spin />
+              </button>
+              <button title="Studio" onClick={() => setWhite(!white)}>
+                {white ? <Moon /> : <Sun />}
+              </button>
+              {known && (
+                <>
+                  {!config && (
+                    <button
+                      title={t("Hotspots", "Điểm tương tác")}
+                      aria-pressed={showPoints}
+                      onClick={() => {
+                        setPoints(!showPoints);
+                        preset(0);
+                      }}
+                    >
+                      <CircleDot />
+                    </button>
+                  )}
+                  <button
+                    title={t("Headlights", "Đèn trước")}
+                    aria-pressed={settings.headlights}
+                    onClick={() =>
+                      configure({
+                        ...settings,
+                        headlights: !settings.headlights,
+                      })
+                    }
+                  >
+                    <Flashlight />
+                  </button>
+                  <button
+                    title={t("Tail lights", "Đèn sau")}
+                    aria-pressed={settings.tails}
+                    onClick={() =>
+                      configure({ ...settings, tails: !settings.tails })
+                    }
+                  >
+                    <Lightbulb />
+                  </button>
+                </>
+              )}
+              <button title={t("Photo", "Chụp ảnh")} onClick={capture}>
+                <Camera />
+                {photos.length || ""}
+              </button>
+              <button
+                title={t("Hide UI", "Ẩn giao diện")}
+                onClick={() => hide(true)}
+              >
+                <EyeOff />
+              </button>
+            </div>
+          </>
+        )}
+        {hidden && (
+          <button
+            className="exit"
+            aria-label="Show UI"
+            onClick={() => hide(false)}
+          >
+            <X />
+          </button>
+        )}
+      </section>
       {page === 3 && (
         <section className="content">
           <small>
             {car.brand} / {car.model}
           </small>
           <h2>{nav[3]}</h2>
+          <button className="secondary" onClick={() => go(1)}>
+            {nav[1]}
+            <ChevronRight />
+          </button>
         </section>
       )}
-      {(page === 0 || page === 3) && (
+      {(hero || page === 3) && (
         <footer>
           <div className="stats">
             {car.specs.map(([en, vn, n, u]) => (
@@ -197,127 +478,17 @@ export default function Page() {
           </p>
         </footer>
       )}
-      {studio && (
-        <section className={"studio " + (white && ready ? "white" : "")}>
-          {file && (
-            <Viewer
-              bytes={file}
-              white={white}
-              spin={spin}
-              view={view}
-              paint={paint}
-              targets={car.paintMaterials}
-              onReady={() => {
-                R(true);
-                L("");
-              }}
-              onFail={fail}
-            />
-          )}
-          {!ready && (
-            <div className="prompt">
-              <small>720S / {nav[page]}</small>
-              <h2>{loading || t("Local studio", "Studio cục bộ")}</h2>
-              <p role="status">
-                {error
-                  ? t(
-                      "Check WebGL 2 and your embedded GLB file.",
-                      "Kiểm tra WebGL 2 và tệp GLB có tài nguyên nhúng.",
-                    )
-                  : loading
-                    ? t(
-                        "File read · Preparing scene",
-                        "Đọc tệp · Đang dựng cảnh",
-                      )
-                    : t(
-                        "Select the original 720S in GLB format. The file stays on this device.",
-                        "Chọn bản GLB gốc của 720S. Tệp chỉ được xử lý trên thiết bị này.",
-                      )}
-              </p>
-              {choose}
-            </div>
-          )}
-          {ready && !hidden && (
-            <>
-              <div className="toolbar">
-                {choose}
-                <button title="Reset" onClick={() => A({ id: 0 })}>
-                  <RotateCcw />
-                </button>
-                <select
-                  aria-label="Camera"
-                  value={view.id}
-                  onChange={(e) => A({ id: +e.target.value })}
-                >
-                  {["Perspective", "+Z", "+X", "−Z", "−X", "Top", "−X −Z"].map(
-                    (s, i) => (
-                      <option key={s} value={i}>
-                        {s}
-                      </option>
-                    ),
-                  )}
-                </select>
-                <button
-                  title="Auto rotation"
-                  aria-pressed={spin}
-                  onClick={() => S(!spin)}
-                >
-                  <Spin />
-                </button>
-                <button title="Studio" onClick={() => W(!white)}>
-                  {white ? <Moon /> : <Sun />}
-                </button>
-                <button title="Photo" onClick={capture}>
-                  <Camera />
-                  {photos.length}
-                </button>
-                <button title="Hide UI" onClick={() => H(true)}>
-                  <EyeOff />
-                </button>
-              </div>
-              {page === 2 && (
-                <aside>
-                  {car.paintMaterials.length
-                    ? Object.entries(colors).map(([name, c]) => (
-                        <button
-                          key={name}
-                          title={name}
-                          style={{ background: c, width: 32, height: 32 }}
-                          onClick={() => C(c)}
-                        />
-                      ))
-                    : t(
-                        "Paint and controls unavailable until model mapping is verified.",
-                        "Chưa hỗ trợ đổi sơn và điều khiển khi chưa xác minh bộ phận xe.",
-                      )}
-                </aside>
-              )}
-            </>
-          )}
-          {hidden && (
-            <button
-              className="exit"
-              aria-label="Show UI"
-              onClick={() => H(false)}
-            >
-              <X />
-            </button>
-          )}
-        </section>
-      )}
       {page === 4 && (
         <section className="content">
           <small>720S / PNG</small>
           <h2>{nav[4]}</h2>
-          {!photos.length && (
-            <button className="primary" onClick={() => P(1)}>
-              <Camera />
-              {t("Open studio to take photos", "Mở studio để chụp ảnh")}
-            </button>
-          )}
-          <div className="grid gap-4 md:grid-cols-3">
+          <button className="primary" onClick={() => go(1)}>
+            <Camera />
+            {t("Open studio to take photos", "Mở studio để chụp ảnh")}
+          </button>
+          <div className="grid gap-4 md:grid-cols-3 mt-5">
             {photos.map((url, i) => (
-              <a key={i} download="AutoVerse.png" href={url}>
+              <a key={i} download={"AutoVerse-" + (i + 1) + ".png"} href={url}>
                 <img src={url} alt={"720S " + (i + 1)} />
                 <Download />
               </a>

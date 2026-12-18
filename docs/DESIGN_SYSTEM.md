@@ -1,5 +1,7 @@
 # Giao diện
 
-Nền #08090B, panel #121418, đường viền #292D33, chữ #F5F5F5 và #969BA3. Cam #FF8000 cho CTA, trạng thái chọn và tên mẫu. Arial đậm, nhãn monospace, biểu tượng Lucide.
+Nền #08090B, panel #121418, đường viền #292D33, chữ #F5F5F5 và #969BA3. Cam #FF8000 cho CTA, trạng thái chọn và tên xe. Mã màu vật liệu độc lập với màu giao diện. Arial đậm, nhãn monospace và biểu tượng Lucide.
 
-Trang chủ dùng đồ họa SVG trừu tượng trong khi chờ xe. Dưới 900 px chuyển điều hướng xuống hàng hai, dưới 650 px xếp thống kê hai cột. Thanh công cụ studio nằm dưới và xuống dòng. Cần kiểm tra điều khiển cảm ứng thật và hoàn thiện bản dịch nhãn công cụ.
+Trang chủ hiển thị trực tiếp xe trong WebGL. Desktop dùng tiêu đề bên trái, camera lệch sang phải. Dưới 900 px các thao tác chuyển xuống dưới xe và các tùy chọn sơn nằm ở đáy studio. Dưới 650 px thống kê chuyển sang hai cột. Ảnh chụp lấy từ canvas nên không kèm bảng điều khiển.
+
+Chuyển ngôn ngữ Việt và Anh bằng nút ở đầu trang. Tên màu và tên hãng giữ nguyên. Có hỗ trợ giảm chuyển động, chưa kiểm toán đầy đủ bàn phím và trình đọc màn hình.
