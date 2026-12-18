@@ -1,0 +1,8 @@
+public/models/
+*.glb
+*.obj
+*.fbx
+*.blend*
+*.rar
+*.zip
+raw/

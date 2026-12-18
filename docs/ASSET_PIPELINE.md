@@ -1,15 +1,27 @@
-# Xử lý trên bản sao
+# Xử lý bản OBJ đã xác minh
 
-1. Nhận đủ các phần theo số thứ tự, kiểm tra SHA-256 trước và sau ghép. Chỉ ghép nhị phân nếu tệp được cắt byte. Với RAR nhiều volume, giải nén từ part đầu bằng công cụ tương thích. Kiểm tra đường dẫn và dung lượng trước giải nén vào thư mục riêng ngoài Git.
-2. Lưu bảng tên, dung lượng, hash và giấy phép. Đọc demo V0.2, đối chiếu loader, trục, texture và tên vật liệu với tài nguyên gốc.
-3. Chạy từ thư mục dự án trên từng bản sao. Đọc JSON trong stdout. Script chỉ đếm mesh instance trước modifier trong scene hiện hành. MTL đi kèm OBJ. Kiểm tra thủ công liên kết ngoài, UDIM và thư viện Blender.
+Tệp gốc trong phiên Cloud ở /workspace/scratch/xe. Luôn dùng bản sao trong thư mục riêng và tắt Blender autoexec. Quy trình dưới đây chạy từ gốc repo với Blender 4.3.2, Python nhúng 3.13, Node 24 và npm ci. Đổi X thành thư mục đầu ra mới khi chạy lại. Đặt bản sao OBJ duy nhất tại đường dẫn đầu vào.
 
-       blender -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 -P scripts/audit.py -- /path/copy.blend
-       node_modules/.bin/gltf-transform inspect /path/copy.glb
+    X=/workspace/scratch/xe
+    blender -b --factory-startup --disable-autoexec -t 4 --python-exit-code 1 -P scripts/export_720s.py -- "$X/work/Mclaren_final.obj" "$X/ultra.glb"
+    node_modules/.bin/gltf-transform meshopt "$X/ultra.glb" "$X/high.glb" --quantize-position 16 --quantize-normal 12 --quantize-texcoord 14 --quantization-volume scene
+    node scripts/lod.mjs "$X/ultra.glb" "$X/medium.glb"
+    node scripts/lod.mjs "$X/ultra.glb" "$X/low.glb" --low
+    node tests/geometry.mjs "$X"
+    sha256sum "$X"/{ultra,high,medium,low}.glb
 
-4. So sánh render Eevee/Cycles cùng khung hình. Ưu tiên bản Blender đủ texture, hierarchy và pivot. Trích texture packed trên bản sao. Kiểm tra normals, UV, tỷ lệ mét, trục, mesh trùng, tách sơn và kính dùng chung vật liệu. Giữ studio nguồn để đối chiếu trước khi loại khỏi bản xuất.
-5. Xuất Ultra GLB nhúng, kiểm tra PBR dưới hai studio. Thử Meshopt cho High. So sánh silhouette, logo, phanh, đèn và nội thất cùng camera trước khi chấp nhận. 10–25 MB là mục tiêu mềm. Chỉ thử LOD và KTX2 sau khi có baseline và bộ giải mã tương ứng.
-6. Gắn cấu hình theo định danh tài nguyên đã duyệt, kiểm thử từng vùng sơn và pivot rồi mới mở tương tác. Chặn phát hành nếu còn thiếu quyền.
+Đối chiếu SHA-256 với data/car.ts. Hai lần xuất Ultra trong môi trường này cho cùng hash. High giữ toàn bộ tam giác, lượng tử hóa thuộc tính và nén Meshopt. Bộ lọc pháp tuyến của Meshopt high dùng giới hạn nội bộ riêng. Medium giảm các primitive dày trên mâm, lốp, cùm phanh và lưới. Low giảm thêm các vùng lớn trên thân. So sánh lại ở góc gần trước khi chọn Low cho thiết bị khác.
+
+Sau khi kiểm tra, đưa vào thư mục cục bộ được bỏ qua bởi Git. Tránh ghi đè tài nguyên đã có.
+
+    mkdir -p public/models
+    cp -n "$X"/{high,medium,low}.glb public/models/
+    npm run build
+    node scripts/offline.mjs /workspace/AutoVerse-720S.html
+
+Bản HTML đóng gói cả ba mức, HDRI, React và CSS. Chỉ tạo bản riêng cho chủ tài nguyên. Tệp Ultra mở riêng qua nút hình hộp trong studio. Không bật điều khiển chỉ dựa vào tên tệp. Khi thay đổi hash phải xác minh lại vật liệu, trục, điểm tương tác và giấy phép trước khi cập nhật cấu hình.
+
+Nếu nhận được nguồn khác, kiểm kê bằng scripts/audit.py, ưu tiên bản Blender có texture packed và hierarchy. Đối chiếu UV, shader và pivot dưới cùng góc chụp trước khi thay OBJ.
 
 ## Chuyển tệp lớn vào Cloud
 
