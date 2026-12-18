@@ -1,5 +1,7 @@
-# Phát hành
+# Chạy riêng và phát hành
 
-Kho duy nhất được xác nhận là QuangNhat1/quangnhat-autoverse-with-codex, nhánh đích main. Kiểm tra git status, file lớn, secrets và lockfile trước push. Không commit thư mục nguồn xe. Không cần khóa API để chạy studio.
+Kho đích QuangNhat1/quangnhat-autoverse-with-codex, nhánh main. Các tệp xe, RAR và bản ngoại tuyến để ngoài Git. Ba GLB cục bộ trong public/models bị bỏ qua bởi Git và .vercelignore. Tệp tĩnh vẫn truy cập được nếu máy chủ phục vụ chúng. Chỉ chạy trên loopback cho đến khi xác nhận quyền.
 
-Chưa triển khai Vercel. Cần xác nhận quyền phân phối tài nguyên, thông số hãng, kiểm thử xe và quyền truy cập dự án Vercel. Chọn Next.js tại root với Node 24, npm ci và npm run build. Sau triển khai kiểm tra HTTPS, cache, tải GLB, CORS nếu dùng kho riêng, thao tác và bộ nhớ trên thiết bị thật. Quay lại deployment đã xác minh nếu có lỗi.
+Sau khi tạo đủ tài nguyên theo ASSET_PIPELINE.md, chạy npm ci, npm run build, npm start -- -H 127.0.0.1. Xác minh GET / và các mô hình rồi chạy TEST_PLAN.md. Trang có thể khởi động từ checkout trống tài nguyên với tùy chọn xem GLB người dùng chọn.
+
+Không phát hành HTML nhúng, ảnh, GLB hoặc triển khai Vercel trước khi kiểm tra giấy phép. Chưa có deployment công khai. Khi được phép, xác minh quyền dự án Vercel, chọn Next.js tại gốc với Node 24, chuẩn bị nơi lưu trữ được duyệt, kiểm tra HTTPS, SHA-256, cache, CORS, bộ nhớ và trình duyệt thật. Không tự chuyển tài nguyên sang dịch vụ bên ngoài.

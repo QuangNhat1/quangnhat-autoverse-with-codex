@@ -1,15 +1,15 @@
 # Backlog và tiêu chí nghiệm thu
 
-| ID | Trạng thái | Tiêu chí |
+| ID | Trạng thái | Tiêu chí và kết quả |
 |---|---|---|
-|01|DONE|Kiểm tra kho và công cụ, ghi nhận từng đầu vào|
-|02|BLOCKED|Đọc hai RAR và demo, xác minh giấy phép, lập thống kê xe|
-|03|BLOCKED|Đối chiếu render nguồn và Ultra/High, phê duyệt geometry và PBR|
-|04|DONE|Cài từ lockfile, TypeScript và build thành công|
-|05|DONE|Mở GLB nhúng tại máy, báo lỗi tệp sai, kiểm chứng pixel trong Chromium|
-|06|IN REVIEW|Kiểm thử xoay, zoom, pan, preset, fullscreen, hai studio trên thiết bị thật|
-|07|BLOCKED|Tải 720S tự động, HDRI, bóng tiếp xúc và camera đúng hướng xe|
-|08|BLOCKED|Đổi màu đúng vùng, kiểm tra nội thất, hotspot, cửa, đèn và pivot theo nguồn|
-|09|IN PROGRESS|Giao diện song ngữ, thư viện PNG, thông số đủ nhóm được hãng xác nhận|
-|10|IN PROGRESS|Kiểm thử trình duyệt, bộ nhớ và FPS với xe trên desktop và mobile|
-|11|IN PROGRESS|Push mã đúng kho, xác nhận quyền, triển khai và kiểm tra URL|
+|01|DONE|Kho gốc, công cụ và đầu vào đã được kiểm kê.|
+|02|BLOCKED|Đã đọc RAR McLaren. Thiếu Working.rar, demo V0.2 và bằng chứng giấy phép.|
+|03|IN REVIEW|Đã tạo bốn GLB, kiểm tra đường bao và render. Cần đối chiếu PBR với nguồn gốc.|
+|04|DONE|Cài sạch, TypeScript và production build đạt.|
+|05|DONE|Đọc GLB nhúng, xử lý tệp lỗi và kiểm tra pixel trên Chromium.|
+|06|IN REVIEW|Orbit, pan, zoom, góc máy, toàn màn hình và hai studio đã có. Chưa kiểm thử cảm ứng thật.|
+|07|DONE|Bản riêng tự tải xe đã xác minh, dùng HDRI, bóng tiếp xúc xấp xỉ và góc trước khớp xe.|
+|08|IN PROGRESS|Đã có sơn, mâm, cùm phanh, phát sáng và năm hotspot. Chưa đủ dữ liệu để điều khiển cơ khí hoặc xem cabin.|
+|09|IN PROGRESS|Giao diện hai ngôn ngữ và ảnh PNG hoạt động. Đợi xác nhận thông số chi tiết từ hãng.|
+|10|IN PROGRESS|Đã thử Chromium, kiểm tra hình học. Cần đo FPS, VRAM và độ bền phiên trên phần cứng thật.|
+|11|BLOCKED|Đã chuẩn bị bản cục bộ, Git chỉ lưu mã và tài nguyên được phép. Chưa có quyền phát hành xe.|

@@ -1,3 +1,10 @@
+# 0.3.0 · Showroom riêng với xe từ OBJ
+
+- Ghép RAR, loại sân khấu, xuất bốn GLB và kiểm tra đường bao. Dựng lại PBR theo slot.
+- Tự tải xe theo thiết bị. Bật màu sơn, lớp phủ, mâm, phanh, đèn và điểm tương tác theo hash.
+- Chuyển trang chủ sang WebGL, thêm HDRI, studio sáng và tối, camera và gói HTML ngoại tuyến.
+- Chưa công bố xe. Còn thiếu vật liệu gốc, kiểm thử thiết bị thật và xác nhận giấy phép.
+
 # 0.1.0 · Bản kỹ thuật
 
 - Khởi tạo Next.js 16, React 19, Tailwind 4, Three.js và React Three Fiber.
