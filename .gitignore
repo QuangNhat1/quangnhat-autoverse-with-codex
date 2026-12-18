@@ -15,3 +15,5 @@ raw/
 test-results/
 playwright-report/
 __pycache__/
+public/models/
+*.hdr

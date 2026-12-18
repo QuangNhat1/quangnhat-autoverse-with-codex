@@ -41,16 +41,63 @@ function raster(mask, xy, indices) {
   }
 }
 async function project(quality) {
-  const doc = await io.read(join(dir, quality + ".glb"));
+  const baseline = quality === "obj";
+  const doc = await io.read(
+    baseline ? process.argv[3] : join(dir, quality + ".glb"),
+  );
   let triangles = 0;
   const masks = [0, Math.PI / 4, Math.PI / 2].map((angle) => ({
     cos: Math.cos(angle),
     sin: Math.sin(angle),
     mask: new Uint8Array(width * height),
   }));
-  assert.equal(doc.getRoot().listMeshes().length, 7);
-  assert.equal(doc.getRoot().listMaterials().length, 19);
+  const root = doc.getRoot();
+  assert.equal(root.listMeshes().length, baseline ? 7 : 11);
+  assert.equal(root.listMaterials().length, baseline ? 19 : 20);
+  if (!baseline) {
+    assert.equal(root.listTextures().length, 3);
+    const mat = (name) =>
+      root.listMaterials().find((m) => m.getName() === name);
+    assert.ok(
+      mat("AV_FrontPlaqueImage").getBaseColorTexture().getImage().length,
+    );
+    assert.ok(mat("AV_stand").getBaseColorTexture().getImage().length);
+    assert.ok(mat("AV_Sidewall").getNormalTexture().getImage().length);
+    assert.equal(mat("AV_Tyres").getNormalTexture(), null);
+    const pivots = root
+      .listNodes()
+      .filter((n) => n.getName().startsWith("Pivot"));
+    assert.equal(pivots.length, 4);
+    for (const pivot of pivots) {
+      const [x, y, z] = pivot.getTranslation();
+      assert.ok(Math.abs(Math.abs(x) - (z > 0 ? 0.763 : 0.7755)) < 0.001);
+      assert.ok(Math.abs(y - (z > 0 ? 0.327 : 0.324)) < 0.001);
+      assert.ok(Math.abs(z - (z > 0 ? 1.092 : -1.332)) < 0.001);
+      const wheel = pivot.listChildren()[0].getMesh();
+      assert.deepEqual(
+        wheel
+          .listPrimitives()
+          .map((p) => p.getMaterial().getName())
+          .sort(),
+        ["AV_McLaren.black", "AV_Metal-brake_discs", "AV_Rims", "AV_Sidewall"],
+      );
+      const rubber = wheel
+        .listPrimitives()
+        .find((p) => p.getMaterial() === mat("AV_Sidewall"));
+      const uv = rubber.getAttribute("TEXCOORD_0");
+      assert.ok(uv.getMax([]).every((v, i) => v - uv.getMin([])[i] > 0.9));
+    }
+    const brakes = root.listNodes().find((n) => n.getName() === "FixedBrakes");
+    assert.deepEqual(
+      brakes
+        .getMesh()
+        .listPrimitives()
+        .map((p) => p.getMaterial().getName()),
+      ["AV_Calipers"],
+    );
+  }
   for (const node of doc.getRoot().listNodes()) {
+    if (!node.getMesh()) continue;
     const m = node.getWorldMatrix();
     for (const prim of node.getMesh().listPrimitives()) {
       const pos = prim.getAttribute("POSITION"),
@@ -84,9 +131,15 @@ async function project(quality) {
   return { masks, triangles };
 }
 const original = await project("ultra");
-for (const level of ["high", "medium", "low"]) {
+for (const level of [
+  "high",
+  "medium",
+  "low",
+  ...(process.argv[3] ? ["obj"] : []),
+]) {
   const { masks, triangles } = await project(level);
-  if (level === "high") assert.equal(triangles, original.triangles);
+  if (level === "high" || level === "obj")
+    assert.equal(triangles, original.triangles);
   else assert.ok(triangles < original.triangles);
   const scores = masks.map(({ mask }, j) => {
     const other = original.masks[j].mask;

@@ -2,7 +2,7 @@
 
 ## Tài nguyên xe
 
-Người dùng cung cấp OBJ trong Mclaren_final.rar để phát triển và kiểm tra riêng. RAR không chứa văn bản cấp quyền. Chưa có bằng chứng cho phép công bố hình học, nhãn hiệu, bản chuyển đổi GLB hay ảnh render. Không đẩy tài nguyên xe hoặc bản HTML nhúng lên GitHub. Không triển khai công khai trước khi xác minh quyền chỉnh sửa, phân phối web và ghi công. Chưa có demo gốc, texture, MTL hay âm thanh để kiểm tra.
+Người dùng cung cấp Mclaren_final.rar và Working.rar để phát triển và kiểm tra riêng. RAR không chứa văn bản cấp quyền. Chưa có bằng chứng cho phép công bố hình học, nhãn hiệu, bản chuyển đổi GLB hay ảnh render. Không đẩy tài nguyên xe hoặc bản HTML nhúng lên GitHub. Không triển khai công khai trước khi xác minh quyền chỉnh sửa, phân phối web và ghi công. Quyền dùng logo, chữ trên biển, họa tiết lốp và hai HDRI nhúng cũng chưa được chứng minh. Chưa nhận demo gốc và âm thanh.
 
 Tên và mã màu là gợi ý. Thông số trong data/car.ts lấy từ đề bài. Proxy từ chối https://cars.mclaren.com/en/super-series/720s với HTTP 403. Không coi URL này là bằng chứng xác nhận.
 

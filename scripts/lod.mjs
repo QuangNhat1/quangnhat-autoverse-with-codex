@@ -18,8 +18,9 @@ const low = option === "--low";
 for (const mesh of doc.getRoot().listMeshes()) {
   for (const p of mesh.listPrimitives()) {
     const before = p.getIndices().getCount() / 3;
-    const dense = ["Wheels", "Grilles"].includes(mesh.getName());
-    if (before < 50000 || (!dense && !low)) continue;
+    const wheel = mesh.getName().startsWith("Wheel");
+    const dense = wheel || ["FixedBrakes", "Grilles"].includes(mesh.getName());
+    if (before < (wheel ? 12500 : 50000) || (!dense && !low)) continue;
     // Low: keep open panel edges fixed. Thin badges, lenses and small
     // components remain unchanged. Stop early if the error limit is hit.
     simplifyPrimitive(p, {

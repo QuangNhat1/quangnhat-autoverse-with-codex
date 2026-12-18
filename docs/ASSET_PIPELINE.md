@@ -1,27 +1,26 @@
-# Xử lý bản OBJ đã xác minh
+# Xuất xe từ Blender
 
-Tệp gốc trong phiên Cloud ở /workspace/scratch/xe. Luôn dùng bản sao trong thư mục riêng và tắt Blender autoexec. Quy trình dưới đây chạy từ gốc repo với Blender 4.3.2, Python nhúng 3.13, Node 24 và npm ci. Đổi X thành thư mục đầu ra mới khi chạy lại. Đặt bản sao OBJ duy nhất tại đường dẫn đầu vào.
+Dùng Blender 4.3.2 với Python nhúng, Node 24 và npm ci từ gốc checkout. Đầu vào là hai bản sao .blend trong work. Bản gốc nằm ở /workspace/scratch/working/original. Khi chạy lại hãy chọn đường dẫn X chưa tồn tại ngoài Git. Tắt thực thi script tự động của tệp Blender.
 
-    X=/workspace/scratch/xe
-    blender -b --factory-startup --disable-autoexec -t 4 --python-exit-code 1 -P scripts/export_720s.py -- "$X/work/Mclaren_final.obj" "$X/ultra.glb"
+    X=/workspace/scratch/working/final
+    blender -b --factory-startup --disable-autoexec -t 4 --python-exit-code 1 -P scripts/export_blend.py -- /workspace/scratch/working/work "$X"
+    node scripts/prepare.mjs "$X"
     node_modules/.bin/gltf-transform meshopt "$X/ultra.glb" "$X/high.glb" --quantize-position 16 --quantize-normal 12 --quantize-texcoord 14 --quantization-volume scene
     node scripts/lod.mjs "$X/ultra.glb" "$X/medium.glb"
     node scripts/lod.mjs "$X/ultra.glb" "$X/low.glb" --low
     node tests/geometry.mjs "$X"
     sha256sum "$X"/{ultra,high,medium,low}.glb
 
-Đối chiếu SHA-256 với data/car.ts. Hai lần xuất Ultra trong môi trường này cho cùng hash. High giữ toàn bộ tam giác, lượng tử hóa thuộc tính và nén Meshopt. Bộ lọc pháp tuyến của Meshopt high dùng giới hạn nội bộ riêng. Medium giảm các primitive dày trên mâm, lốp, cùm phanh và lưới. Low giảm thêm các vùng lớn trên thân. So sánh lại ở góc gần trước khi chọn Low cho thiết bị khác.
+Kịch bản kiểm tra hash hai tệp, lấy HDRI 1K, đánh giá modifier, chuyển sang hệ trục chung, chọn đúng bảy mesh, gắn ảnh, tách bánh và đặt tâm. Không nhúng cảnh dựng. High dùng Meshopt, giữ toàn bộ tam giác. Medium giảm vùng dày của cụm bánh và lưới. Low giảm thêm vùng lớn ở thân. Một số UV ngoài [0,1] có chủ đích, bỏ qua lượng tử hóa UV đó. Dùng thêm đối số đường dẫn Ultra OBJ cũ cho tests/geometry.mjs để so đường bao.
 
-Sau khi kiểm tra, đưa vào thư mục cục bộ được bỏ qua bởi Git. Tránh ghi đè tài nguyên đã có.
+Đối chiếu hash với data/car.ts trước khi đưa bản riêng vào ứng dụng. Nếu khác, kiểm tra lại pipeline, vật liệu và hình học. Không tự động tin cậy hash mới. Tệp Ultra mở riêng qua nút hình hộp. Để giữ bản cũ, dùng tên có số phiên bản.
 
     mkdir -p public/models
-    cp -n "$X"/{high,medium,low}.glb public/models/
+    for name in high.glb medium.glb low.glb market.hdr esplanade.hdr; do cp -n "$X/$name" "public/models/v4-$name"; done
     npm run build
-    node scripts/offline.mjs /workspace/AutoVerse-720S.html
+    node scripts/offline.mjs /workspace/AutoVerse-720S-v0.4.html
 
-Bản HTML đóng gói cả ba mức, HDRI, React và CSS. Chỉ tạo bản riêng cho chủ tài nguyên. Tệp Ultra mở riêng qua nút hình hộp trong studio. Không bật điều khiển chỉ dựa vào tên tệp. Khi thay đổi hash phải xác minh lại vật liệu, trục, điểm tương tác và giấy phép trước khi cập nhật cấu hình.
-
-Nếu nhận được nguồn khác, kiểm kê bằng scripts/audit.py, ưu tiên bản Blender có texture packed và hierarchy. Đối chiếu UV, shader và pivot dưới cùng góc chụp trước khi thay OBJ.
+Quy trình 0.3.0 dự phòng dùng scripts/export_720s.py với bản sao OBJ và đường dẫn Ultra mới. Tham khảo commit e63c01d để tái lập đầy đủ bộ cũ. Không chạy scripts/prepare.mjs với OBJ.
 
 ## Chuyển tệp lớn vào Cloud
 
@@ -43,4 +42,4 @@ Máy Cloud có libarchive 3.7.4. Để xem danh sách RAR, dùng Python với li
             print(item.size, repr(item.pathname))
     PY
 
-Kiểm tra dung lượng, tên trùng, đường dẫn tuyệt đối, thành phần .. và liên kết trước khi trích xuất. Chưa xác định kiểu nén của tài nguyên thật.
+Kiểm tra dung lượng, tên trùng, đường dẫn tuyệt đối, thành phần .. và liên kết trước khi trích xuất. Hai bộ RAR đã nhận đọc được bằng libarchive.
