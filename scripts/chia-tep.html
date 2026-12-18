@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>Chia tệp trên máy · AutoVerse</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #08090b;
+      color: #f5f5f5;
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 680px;
+      padding: clamp(20px, 6vw, 44px);
+      margin: 5vh auto;
+    }
+    small {
+      color: #ff8000;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+    }
+    h1 {
+      font-size: clamp(32px, 6vw, 50px);
+      letter-spacing: -0.045em;
+      line-height: 1.15;
+      margin: 0.6em 0;
+    }
+    p {
+      color: #bec2c8;
+    }
+    section {
+      background: #121418;
+      border: 1px solid #292d33;
+      padding: 24px;
+      border-radius: 16px;
+      margin: 26px 0;
+    }
+    input {
+      width: 100%;
+      font: inherit;
+      cursor: pointer;
+      padding: 4px;
+    }
+    input::file-selector-button,
+    button {
+      font: 600 15px system-ui;
+      border-radius: 8px;
+      border: 0;
+      padding: 13px 18px;
+      cursor: pointer;
+    }
+    input::file-selector-button {
+      margin-right: 12px;
+      color: #fff;
+      background: #343943;
+    }
+    button {
+      background: #ff8000;
+      color: #08090b;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    #individual {
+      background: transparent;
+      color: #f5f5f5;
+      text-decoration: underline;
+    }
+    a {
+      color: #ffa550;
+      display: block;
+      padding: 10px 0;
+      overflow-wrap: anywhere;
+    }
+    button:hover:not(:disabled),
+    a:hover {
+      filter: brightness(1.15);
+    }
+    #status {
+      overflow-wrap: anywhere;
+    }
+    progress {
+      width: 100%;
+      accent-color: #ff8000;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <main>
+    <small>AUTOVERSE &nbsp; / &nbsp; NGOẠI TUYẾN</small>
+    <h1>Chia tệp để gửi qua chat</h1>
+    <p>
+      Chọn tệp gốc, ví dụ <b>Mclaren_final.rar</b>. Mỗi phần chứa tối đa 30 MiB
+      dữ liệu và được đóng gói thành một tệp ZIP.
+    </p>
+    <section>
+      <input type="file" aria-label="Chọn tệp gốc" id="source" />
+      <p id="status" role="status">
+        Tệp gốc được giữ nguyên. Trang này không tải dữ liệu lên mạng.
+      </p>
+      <progress id="progress" hidden></progress>
+      <div id="actions" hidden>
+        <button id="save">Lưu tất cả vào thư mục</button>
+        <button id="individual">Tải từng phần</button>
+      </div>
+      <div id="links"></div>
+    </section>
+    <p>
+      <b>Sau khi lưu</b>, gửi tất cả tệp ZIP đã đánh số trong cùng một bộ vào
+      cuộc trò chuyện. Có thể gửi theo nhiều lượt. Không cần giải nén.
+    </p>
+    <noscript
+      >Vui lòng mở tệp HTML bằng Chrome hoặc Edge có bật JavaScript.</noscript
+    >
+  </main>
+  <script>
+    "use strict";
+    const CHUNK = 30 * 1024 * 1024;
+    const enc = new TextEncoder();
+    const $ = (id) => document.getElementById(id);
+    const source = $("source"),
+      note = $("status"),
+      save = $("save"),
+      individual = $("individual");
+    const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
+      for (let i = 0; i < 8; i++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0);
+      return n;
+    });
+
+    // ZIP32, one uncompressed member. Use the archive comment for transfer metadata.
+    // Each field is a little-endian uint16 unless wrapped as [uint32].
+    function fields(...values) {
+      const bytes = new Uint8Array(
+        values.reduce((n, x) => n + (Array.isArray(x) ? 4 : 2), 0),
+      );
+      const view = new DataView(bytes.buffer);
+      let p = 0;
+      for (const x of values) {
+        if (Array.isArray(x)) {
+          view.setUint32(p, x[0], true);
+          p += 4;
+        } else {
+          view.setUint16(p, x, true);
+          p += 2;
+        }
+      }
+      return bytes;
+    }
+    async function pack(file, set, index, count) {
+      const start = (index - 1) * CHUNK;
+      const slice = file.slice(start, start + CHUNK);
+      const data = new Uint8Array(await slice.arrayBuffer());
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      const sha256 = Array.from(new Uint8Array(digest), (x) =>
+        x.toString(16).padStart(2, "0"),
+      ).join("");
+      let crc = 0xffffffff;
+      for (let i = 0; i < data.length; i++)
+        crc = crcTable[(crc ^ data[i]) & 255] ^ (crc >>> 8);
+      const name = enc.encode("data." + String(index).padStart(3, "0"));
+      const comment = enc.encode(
+        JSON.stringify({
+          format: "av-parts-1",
+          set,
+          index,
+          count,
+          size: file.size,
+          name: file.name,
+          sha256,
+        }),
+      );
+      const common = [
+        20,
+        0,
+        0,
+        0,
+        33,
+        [~crc],
+        [data.length],
+        [data.length],
+        name.length,
+        0,
+      ];
+      const local = fields([0x04034b50], ...common);
+      const central = fields([0x02014b50], 20, ...common, 0, 0, 0, [0], [0]);
+      const end = fields(
+        [0x06054b50],
+        0,
+        0,
+        1,
+        1,
+        [central.length + name.length],
+        [local.length + name.length + data.length],
+        comment.length,
+      );
+      return new Blob([local, name, slice, central, name, end, comment], {
+        type: "application/zip",
+      });
+    }
+
+    let batch;
+    function busy(value) {
+      for (const control of [source, save, individual])
+        control.disabled = value;
+    }
+    function partName(i) {
+      return (
+        batch.base +
+        "-" +
+        String(i).padStart(3, "0") +
+        "-of-" +
+        String(batch.count).padStart(3, "0") +
+        ".zip"
+      );
+    }
+    source.onchange = () => {
+      $("links").replaceChildren();
+      $("progress").hidden = $("actions").hidden = true;
+      const file = source.files[0];
+      if (!file?.size) {
+        note.textContent = "Hãy chọn tệp có dữ liệu.";
+        return;
+      }
+      if (!window.crypto?.subtle) {
+        note.textContent =
+          "Hãy lưu trang HTML rồi mở trực tiếp bằng Chrome hoặc Edge trên máy tính.";
+        return;
+      }
+      const set = crypto.randomUUID();
+      const count = Math.ceil(file.size / CHUNK);
+      const base =
+        "AV-" +
+        file.name.replace(/[^a-zA-Z0-9_.-]/g, "_").slice(0, 60) +
+        "-" +
+        set.slice(0, 8);
+      batch = { file, set, count, base };
+      note.textContent =
+        (file.size / 1048576).toFixed(1) +
+        " MiB · " +
+        count +
+        " tệp ZIP. Chọn nơi lưu trên máy.";
+      $("actions").hidden = false;
+      individual.hidden = false;
+      save.hidden = typeof window.showDirectoryPicker !== "function";
+      if (save.hidden) individual.click();
+    };
+
+    save.onclick = async () => {
+      busy(true);
+      const { file, set, count, base } = batch;
+      const bar = $("progress");
+      try {
+        const root = await window.showDirectoryPicker({ mode: "readwrite" });
+        const folder = await root.getDirectoryHandle(base, { create: true });
+        bar.hidden = false;
+        bar.max = count;
+        bar.value = 0;
+        for (let i = 1; i <= count; i++) {
+          note.textContent = "Đang lưu phần " + i + " / " + count + "…";
+          const blob = await pack(file, set, i, count);
+          const name = partName(i);
+          const handle = await folder.getFileHandle(name, { create: true });
+          if ((await handle.getFile()).size)
+            throw Error(
+              "Đã có tệp cùng tên. Hãy chọn thư mục trống hoặc tải từng phần còn thiếu.",
+            );
+          const out = await handle.createWritable();
+          try {
+            await out.write(blob);
+            await out.close();
+          } catch (error) {
+            await out.abort().catch(() => {});
+            throw error;
+          }
+          bar.value = i;
+        }
+        note.textContent =
+          "Đã lưu " +
+          count +
+          " tệp ZIP trong thư mục " +
+          base +
+          ". Hãy gửi đủ " +
+          count +
+          " tệp.";
+        $("actions").hidden = true;
+        $("links").replaceChildren();
+      } catch (error) {
+        note.textContent =
+          error.name === "AbortError"
+            ? "Đã hủy. Bạn có thể chọn lại thư mục."
+            : "Không lưu được. " +
+              error.message +
+              " Bạn có thể tải từng phần bên dưới.";
+      } finally {
+        busy(false);
+      }
+    };
+
+    individual.onclick = () => {
+      const { file, set, count } = batch;
+      const links = $("links");
+      links.replaceChildren();
+      individual.hidden = true;
+      note.textContent =
+        "Bấm từng liên kết để tải đủ " +
+        count +
+        " phần. Kiểm tra thư mục tải xuống trước khi gửi.";
+      for (let i = 1; i <= count; i++) {
+        const a = document.createElement("a");
+        a.href = "#";
+        a.textContent = partName(i);
+        a.onclick = async (event) => {
+          event.preventDefault();
+          if (source.disabled) return;
+          busy(true);
+          try {
+            const url = URL.createObjectURL(await pack(file, set, i, count));
+            const link = document.createElement("a");
+            link.download = partName(i);
+            link.href = url;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+            a.textContent = "↻ Tải lại " + partName(i);
+          } catch (error) {
+            note.textContent = "Không đọc được tệp. " + error.message;
+          } finally {
+            busy(false);
+          }
+        };
+        links.append(a);
+      }
+    };
+  </script>
+</html>

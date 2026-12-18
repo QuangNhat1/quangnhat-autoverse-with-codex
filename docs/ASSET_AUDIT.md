@@ -11,4 +11,4 @@ Kho QuangNhat1/quangnhat-autoverse-with-codex trống khi bắt đầu. Không c
 
 Chưa có số liệu mesh, polygon, triangle, UV, vật liệu, pivot, animation, ánh sáng hay nội thất của xe. Chưa xác định bản nào giữ nhiều dữ liệu nhất. Không lấy thông số của mẫu thử làm số liệu xe.
 
-Máy có Node 24.22.3, npm 11.19.1, Blender CLI 4.3.2 và Chromium 156. Đã chạy thử glTF Transform 4.5.1 và scripts/audit.py trên GLB khối lập phương do Blender xuất riêng ngoài Git (1 mesh, 12 tam giác). Chưa có công cụ RAR trên PATH.
+Máy có Node 24.22.3, npm 11.19.1, Blender CLI 4.3.2 và Chromium 156. Đã chạy thử glTF Transform 4.5.1 và scripts/audit.py trên GLB khối lập phương do Blender xuất riêng ngoài Git (1 mesh, 12 tam giác). Đã cài libarchive-c 5.3 trong /workspace/scratch/av-archive trên Cloud và đọc được một RAR thử nghiệm dạng lưu không nén có GLB 1.936 byte. Chưa thử với RAR của người dùng.

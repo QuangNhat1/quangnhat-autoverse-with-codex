@@ -14,3 +14,7 @@
 |8|IN PROGRESS|Đã chuẩn bị mã và hướng dẫn. Chưa phát hành web|
 
 Tiếp theo nhận các phần tối đa 30 MiB hoặc đường dẫn được cấp quyền, đối chiếu hash, chạy quy trình ASSET_PIPELINE.md. Proxy hiện chặn cars.mclaren.com. Đề xuất quyền đọc trong bản nháp môi trường.
+
+### Công cụ nhận tệp cho mục 02
+
+Hai lượt tải Mclaren_final.rar tiếp theo vẫn vượt giới hạn 32 MiB. Đã có scripts/chia-tep.html chạy ngoại tuyến và scripts/join_parts.py. Xem ASSET_PIPELINE.md để ghép một bộ ZIP. Chưa nhận được byte nào của mô hình. Mục 02 vẫn BLOCKED.
