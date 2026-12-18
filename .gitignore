@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.env*
+*.tsbuildinfo
+next-env.d.ts
+*.rar
+*.zip
+*.blend*
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.mtl
+raw/
+test-results/
+playwright-report/
