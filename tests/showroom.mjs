@@ -82,6 +82,18 @@ try {
     await colors(),
   );
   await shot("config");
+  const heading = page.locator(".config .heading");
+  expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await page
+    .getByLabel("Camera", { exact: true })
+    .selectOption({ label: "Front wheel" });
+  await page.getByRole("slider").press("PageUp");
+  await expect(page.locator(".config output")).toHaveText("36°");
+  await expect(page.locator(".focus")).toHaveCount(0);
+  await shot("wheel-config");
+  await page.getByLabel("Camera", { exact: true }).selectOption("0");
   await page.getByText("Matte", { exact: true }).click();
   await expect(page.getByText("Matte", { exact: true })).toHaveAttribute(
     "aria-pressed",

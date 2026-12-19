@@ -4,7 +4,8 @@ import { useEffect, useMemo } from "react";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
 import { embedded } from "./assets";
-import type { Point } from "../data/car";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { lighting, type Light, type Point } from "../data/car";
 
 function surface(size: number) {
   const canvas = document.createElement("canvas");
@@ -65,10 +66,12 @@ function shadow(points: Point[]) {
 }
 export function Studio({
   white,
+  light,
   hero,
   contacts,
 }: {
   white: boolean;
+  light: Light;
   hero: boolean;
   contacts?: Point[];
 }) {
@@ -78,16 +81,17 @@ export function Studio({
   useEffect(() => {
     const pm = new T.PMREMGenerator(gl);
     let active = true,
-      light: T.WebGLRenderTarget | undefined;
-    const url = "/studio.exr",
+      target: T.WebGLRenderTarget | undefined;
+    const url = lighting[light].url,
       data = embedded(url);
     const src = data ? URL.createObjectURL(new Blob([data])) : url;
-    new EXRLoader().load(
+    const loader = light === "studio" ? new EXRLoader() : new HDRLoader();
+    loader.load(
       src,
       (tex) => {
         if (active) {
-          light = pm.fromEquirectangular(tex);
-          scene.environment = light.texture;
+          target = pm.fromEquirectangular(tex);
+          scene.environment = target.texture;
           invalidate();
         }
         tex.dispose();
@@ -96,9 +100,9 @@ export function Studio({
       () => {
         if (!active) return;
         const room = new RoomEnvironment();
-        light = pm.fromScene(room);
+        target = pm.fromScene(room);
         room.dispose();
-        scene.environment = light.texture;
+        scene.environment = target.texture;
         invalidate();
       },
     );
@@ -107,22 +111,22 @@ export function Studio({
       if (data) URL.revokeObjectURL(src);
       scene.environment = null;
 
-      light?.dispose();
+      target?.dispose();
       pm.dispose();
     };
-  }, [scene, gl, invalidate]);
+  }, [scene, gl, invalidate, light]);
   useEffect(() => {
     const bg = backdrop(white, hero);
     scene.background = bg;
-    scene.environmentIntensity = white ? 1.35 : 1;
-    scene.environmentRotation.y = white ? 0.6 : -0.35;
+    scene.environmentIntensity = lighting[light].intensity * (white ? 1.35 : 1);
+    scene.environmentRotation.y = lighting[light].rotation + (white ? 0.95 : 0);
     gl.toneMappingExposure = white ? 1.22 : 1;
     invalidate();
     return () => {
       scene.background = null;
       bg.dispose();
     };
-  }, [white, scene, gl, hero, invalidate]);
+  }, [white, scene, gl, hero, invalidate, light]);
   return (
     <>
       <directionalLight position={[3, 6, 4]} intensity={white ? 1.5 : 1.1} />

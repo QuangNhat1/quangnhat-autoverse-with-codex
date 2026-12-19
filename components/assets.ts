@@ -2,7 +2,12 @@ import { inspect } from "./glb.mjs";
 import { car } from "../data/car";
 
 export type Source = "low" | "medium" | "high" | File;
-export type Asset = { bytes: ArrayBuffer; trusted: boolean; version?: string };
+export type Asset = {
+  bytes: ArrayBuffer;
+  trusted: boolean;
+  fromBlend: boolean;
+  version?: string;
+};
 
 // Offline copies include the exact same binaries as base64 script elements.
 export function embedded(path: string) {
@@ -19,7 +24,8 @@ export async function loadAsset(
   signal: AbortSignal,
   progress: (n: number) => void,
 ): Promise<Asset> {
-  const path = typeof source === "string" ? "/models/" + source + ".glb" : "";
+  const path =
+    typeof source === "string" ? "/models/v4-" + source + ".glb" : "";
   let bytes = path ? embedded(path) : undefined;
   if (!bytes) {
     const input =
@@ -61,5 +67,13 @@ export async function loadAsset(
   const version = Object.keys(car.assets).find((k) => car.assets[k] === hash);
   if (typeof source === "string" && source !== version)
     throw Error("Unverified model");
-  return { bytes, version, trusted: !!version };
+  const previous = Object.keys(car.previous).find(
+    (k) => car.previous[k] === hash,
+  );
+  return {
+    bytes,
+    version: version || previous,
+    trusted: !!(version || previous),
+    fromBlend: !!version,
+  };
 }

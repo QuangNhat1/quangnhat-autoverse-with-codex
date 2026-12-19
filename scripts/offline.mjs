@@ -27,10 +27,12 @@ const css = readdirSync(dir)
   .map((f) => readFileSync(dir + f, "utf8"))
   .join("\n");
 const scripts = [
-  "/models/high.glb",
-  "/models/medium.glb",
-  "/models/low.glb",
+  "/models/v4-high.glb",
+  "/models/v4-medium.glb",
+  "/models/v4-low.glb",
   "/studio.exr",
+  "/models/v4-market.hdr",
+  "/models/v4-esplanade.hdr",
 ]
   .map(
     (path) =>
@@ -44,7 +46,10 @@ const packages = new Set(
 );
 packages.add("node_modules/meshoptimizer");
 packages.add("node_modules/tailwindcss");
-const notices = ["Studio HDRI • Greg Zaal / Poly Haven • CC0"];
+const notices = [
+  "Studio HDRI • Greg Zaal / Poly Haven • CC0",
+  "Private preview. Vehicle, decals, sidewall and other environments from the supplied Blender scenes. Redistribution rights have not been verified.",
+];
 for (const pkg of packages) {
   const license = readdirSync(pkg).find((file) =>
     /^licen[cs]e(\.(txt|md))?$/i.test(file),

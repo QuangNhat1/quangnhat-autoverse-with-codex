@@ -374,7 +374,7 @@ h3 {
   gap: 5px;
 }
 .swatches button,
-.config input {
+.config input[type="color"] {
   border-radius: 50%;
   width: 28px;
   height: 28px;
@@ -391,7 +391,7 @@ h3 {
 .swatches svg {
   filter: drop-shadow(0 1px 2px #000);
 }
-.config input {
+.config input[type="color"] {
   background: conic-gradient(red, yellow, green, blue, violet, red);
   overflow: hidden;
   padding: 0;
@@ -423,7 +423,7 @@ input[type="color"]::-webkit-color-swatch {
   align-items: center;
   font-size: 13px;
 }
-.details input {
+.config .details input[type="color"] {
   background: none;
 }
 .exit {
@@ -456,7 +456,7 @@ input[type="color"]::-webkit-color-swatch {
     align-items: flex-start;
   }
   .swatches button,
-  .config input {
+  .config input[type="color"] {
     width: 26px;
     height: 26px;
   }
@@ -547,11 +547,8 @@ input[type="color"]::-webkit-color-swatch {
   .details {
     padding-top: 7px;
   }
-  .studio.custom {
-    min-height: 680px;
-  }
   .studio.custom:has(.config) .viewport {
-    bottom: 198px;
+    bottom: 265px;
   }
 }
 @media (max-width: 650px) {
@@ -626,5 +623,78 @@ input[type="color"]::-webkit-color-swatch {
 @media (max-width: 370px) {
   .toolbar:has(button:nth-child(9)) {
     width: 300px;
+  }
+}
+
+.config .heading {
+  gap: 10px;
+  white-space: nowrap;
+}
+.config small:before {
+  width: 18px;
+  margin-right: 7px;
+}
+.original {
+  margin-left: auto;
+}
+.original,
+.signal {
+  border: 1px solid #ffffff24;
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 6px;
+}
+.signal,
+.wheel-control label {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.signal span {
+  letter-spacing: 0;
+}
+.signal[aria-pressed="true"],
+.original[aria-pressed="true"] {
+  background: #ff800015;
+  border-color: #ff800063;
+}
+.wheel-control input {
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+  accent-color: var(--orange);
+}
+.wheel-control output {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  .signal,
+  .wheel-control label {
+    margin-top: 7px;
+  }
+  .studio.custom {
+    min-height: 740px;
+  }
+}
+@media (max-width: 450px) {
+  .topbar {
+    max-width: 96%;
+    left: 2%;
+    padding: 5px;
+    gap: 3px;
+  }
+  .topbar button,
+  .topbar select {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .topbar .lighting {
+    max-width: 26vw;
   }
 }

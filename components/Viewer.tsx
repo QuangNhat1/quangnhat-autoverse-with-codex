@@ -1,14 +1,15 @@
-import { Canvas, useThree, useFrame } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState, Component, type ReactNode } from "react";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { Studio } from "./Studio";
 import { Rig } from "./Rig";
-import type { Vehicle, Settings } from "../data/car";
+import type { Vehicle, Settings, Light } from "../data/car";
 type Props = {
   bytes: ArrayBuffer;
   white: boolean;
+  lighting: Light;
   spin: boolean;
   hero: boolean;
   config: boolean;
@@ -28,14 +29,25 @@ function Finishes({ model, p }: { model: T.Group; p: Props }) {
   useEffect(() => {
     if (!known) return;
     const ids = vehicle.materials;
+    for (const name of vehicle.wheelPivots) {
+      const pivot = model.getObjectByName(name);
+      if (pivot) pivot.rotation.x = T.MathUtils.degToRad(settings.wheelAngle);
+    }
     model.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
       for (const mat of [o.material].flat()) {
         if (ids.paint.includes(mat.name)) {
           mat.color.set(settings.paint);
-          mat.roughness = settings.finish === "matte" ? 0.62 : 0.26;
-          mat.clearcoat = settings.finish === "matte" ? 0.04 : 1;
-          mat.metalness = settings.finish === "metal" ? 0.86 : 0.48;
+          const original = settings.finish === "source";
+          const matte = settings.finish === "matte";
+          mat.roughness = original ? 0.085536 : matte ? 0.62 : 0.26;
+          mat.clearcoat = original ? 0.25 : matte ? 0.04 : 1;
+          mat.clearcoatRoughness = original ? 0.036 : 0.12;
+          mat.metalness = original
+            ? 0
+            : settings.finish === "metal"
+              ? 0.86
+              : 0.48;
         } else if (mat.name === ids.rims) mat.color.set(settings.rims);
         else if (mat.name === ids.calipers) mat.color.set(settings.calipers);
         else if (mat.name === ids.headlights)
@@ -48,6 +60,26 @@ function Finishes({ model, p }: { model: T.Group; p: Props }) {
     });
     invalidate();
   }, [model, settings, known, vehicle, invalidate]);
+  useEffect(() => {
+    if (!known) return;
+    const signals = new Set<T.MeshStandardMaterial>();
+    model.traverse((o) => {
+      if (o instanceof T.Mesh)
+        for (const m of [o.material].flat())
+          if (m.name === vehicle.materials.signals) signals.add(m);
+    });
+    let lit = settings.signals;
+    function pulse() {
+      for (const m of signals)
+        m.emissive.set(lit ? 0xff7200 : 0).multiplyScalar(3);
+      lit = !lit;
+      invalidate();
+    }
+    pulse();
+    if (!settings.signals || !signals.size) return;
+    const timer = window.setInterval(pulse, 450);
+    return () => window.clearInterval(timer);
+  }, [known, model, vehicle, settings.signals, invalidate]);
   return null;
 }
 function release(root: T.Group) {
@@ -152,6 +184,7 @@ export default function Viewer(p: Props) {
         <Finishes model={model} p={p} />
         <Studio
           white={p.white}
+          light={p.lighting}
           hero={p.hero}
           contacts={p.known ? p.vehicle.wheelCenters : undefined}
         />

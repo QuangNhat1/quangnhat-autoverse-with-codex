@@ -20,11 +20,13 @@ import {
   ChevronRight,
   Move3D,
 } from "lucide-react";
-import { car, defaults } from "../data/car";
+import { car, defaults, lighting, type Light } from "../data/car";
 import { views } from "../data/views";
 import { loadAsset, type Asset, type Source } from "../components/assets";
 import { Configurator } from "../components/Configurator";
 const Viewer = lazy(() => import("../components/Viewer"));
+
+const previousCar = { ...car, points: car.points.slice(0, 5), wheelPivots: [] };
 
 export default function Page() {
   const [vi, setVi] = useState(false),
@@ -35,6 +37,7 @@ export default function Page() {
     [progress, setProgress] = useState(0),
     [error, setError] = useState(false),
     [ready, setReady] = useState(false),
+    [light, setLight] = useState<Light>("studio"),
     [white, setWhite] = useState(false),
     [spin, setSpin] = useState(false),
     [view, setView] = useState({ id: 0 }),
@@ -53,7 +56,8 @@ export default function Page() {
     studio = page === 1 || page === 2,
     config = page === 2,
     known = !!asset?.trusted,
-    focus = known ? car.points[view.id - views.length] : undefined;
+    vehicle = asset?.fromBlend ? car : previousCar,
+    focus = known ? vehicle.points[view.id - views.length] : undefined;
   const points = showPoints && page === 1 && known && !focus && !hidden;
   useEffect(() => {
     document.documentElement.lang = vi ? "vi" : "en";
@@ -237,7 +241,8 @@ export default function Page() {
                 config={config && !hidden}
                 view={view}
                 settings={settings}
-                vehicle={car}
+                vehicle={vehicle}
+                lighting={asset.fromBlend && !hero ? light : "studio"}
                 known={known}
                 softwareGPU={softwareGPU}
                 markers={markers}
@@ -249,7 +254,7 @@ export default function Page() {
           )}
           {points && (
             <div className="markers" ref={markers}>
-              {car.points.map(({ name }, i) => (
+              {vehicle.points.map(({ name }, i) => (
                 <button
                   key={i}
                   title={t(...name)}
@@ -325,11 +330,30 @@ export default function Page() {
                 {known ? "McLaren 720S" : t("Local GLB", "GLB cục bộ")}
               </button>
               {quality}
+              {asset?.fromBlend && (
+                <select
+                  className="lighting"
+                  aria-label={t("Lighting", "Ánh sáng")}
+                  value={light}
+                  onChange={(e) => setLight(e.target.value as Light)}
+                >
+                  {Object.entries(lighting).map(([key, option]) => (
+                    <option key={key} value={key}>
+                      {option.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               {choose}
             </div>
             {config &&
               (known ? (
-                <Configurator settings={settings} change={configure} vi={vi} />
+                <Configurator
+                  fromBlend={!!asset?.fromBlend}
+                  settings={settings}
+                  change={configure}
+                  vi={vi}
+                />
               ) : (
                 <aside>
                   {t(
@@ -338,7 +362,7 @@ export default function Page() {
                   )}
                 </aside>
               ))}
-            {focus && (
+            {focus && !config && (
               <aside className="focus">
                 <div className="heading">
                   <h3>{t(...focus.name)}</h3>
@@ -369,8 +393,7 @@ export default function Page() {
                   </option>
                 ))}
                 {known &&
-                  !config &&
-                  car.points.map((p, i) => (
+                  vehicle.points.map((p, i) => (
                     <option key={i} value={i + views.length}>
                       {t(...p.name)}
                     </option>
