@@ -1,6 +1,6 @@
 # Chạy riêng và phát hành
 
-Kho đích QuangNhat1/quangnhat-autoverse-with-codex, nhánh main. Các tệp xe, RAR và bản ngoại tuyến để ngoài Git. Ba GLB cục bộ trong public/models bị bỏ qua bởi Git và .vercelignore. Tệp tĩnh vẫn truy cập được nếu máy chủ phục vụ chúng. Chỉ chạy trên loopback cho đến khi xác nhận quyền.
+Kho đích QuangNhat1/quangnhat-autoverse-with-codex, nhánh main. Các tệp xe, RAR và bản ngoại tuyến để ngoài Git. Ba GLB và hai HDRI cục bộ trong public/models bị bỏ qua bởi Git và .vercelignore. Tệp tĩnh vẫn truy cập được nếu máy chủ phục vụ chúng. Chạy trên loopback trong Cloud hoặc dùng HTTP Preview có xác thực chỉ dành cho chủ môi trường. Trường hợp thứ hai cần cấu hình cổng 3000 và bind 0.0.0.0 trong máy Cloud riêng. Không mở cổng công khai.
 
 Sau khi tạo đủ tài nguyên theo ASSET_PIPELINE.md, chạy npm ci, npm run build, npm start -- -H 127.0.0.1. Xác minh GET / và các mô hình rồi chạy TEST_PLAN.md. Trang có thể khởi động từ checkout trống tài nguyên với tùy chọn xem GLB người dùng chọn.
 

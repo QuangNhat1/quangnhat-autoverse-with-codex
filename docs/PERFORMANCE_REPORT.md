@@ -1,22 +1,20 @@
-# Báo cáo 0.3.0
+# Báo cáo 0.4.0
 
 ## Hình học và dung lượng
 
 | GLB | Byte | Đỉnh xuất | Tam giác | IoU thẳng / chéo / ngang so với Ultra |
 |---|---:|---:|---:|---|
-| Ultra |121.440.868|2.374.228|3.995.599|Mốc so sánh|
-| High |15.909.268|2.374.228|3.995.599|99,9962% / 99,9951% / 99,9932%|
-| Medium |8.081.052|1.202.564|1.606.775|99,9849% / 99,9770% / 99,9801%|
-| Low |5.025.164|798.242|816.362|99,9420% / 99,9462% / 99,9445%|
+| Ultra |122.090.352|2.382.139|3.995.599|Mốc so sánh|
+| High |19.409.004|2.382.139|3.995.599|99,9987% / 99,9965% / 99,9932%|
+| Medium |9.403.960|1.220.196|1.630.757|99,9962% / 99,9923% / 99,9911%|
+| Low |5.872.296|803.192|823.531|99,9647% / 99,9581% / 99,9575%|
 
-tests/geometry.mjs giải mã bốn GLB, chiếu tam giác trực giao lên lưới 1024 × 540, rồi lấy diện tích giao chia diện tích hợp. Mặt kính tính là đặc. Chỉ đo độ phủ hình học, không đo độ chính xác vật liệu, phản xạ hay chi tiết bên trong. Tất cả mức có 7 mesh, 28 primitive và 19 vật liệu. High giảm khoảng 86,9% dung lượng so với Ultra mà vẫn giữ số tam giác. Vị trí và pháp tuyến có lượng tử hóa.
+tests/geometry.mjs giải mã bốn GLB, chiếu tam giác trực giao trên lưới 1024 × 540 rồi lấy diện tích giao chia diện tích hợp. Kính được tính là đặc. Ultra Cycles và Ultra OBJ 0.3.0 có cùng vùng phủ tại cả ba góc trên lưới này. Phép đo không đánh giá độ giống vật liệu, phản xạ hay chi tiết bên trong. Bộ mới có 11 mesh, 40 primitive, 20 vật liệu và ba ảnh nhúng. High giảm khoảng 84,1% dung lượng so với Ultra. Có lượng tử hóa vị trí và pháp tuyến.
 
 ## Đo trên Cloud
 
-Chromium headless 156.0.8078.79, WebGL 2, ANGLE Vulkan SwiftShader trên CPU Linux giới hạn 4 CPU, viewport 960 × 640. Mức Low. Thử auto-rotation bằng tests/performance.mjs. Mẫu chỉ phản ánh nhịp callback requestAnimationFrame, không đo số khung GPU hiển thị thực tế.
+Chromium headless 156.0.8078.79, WebGL 2, ANGLE Vulkan SwiftShader trên Linux giới hạn 4 CPU. Thử tự xoay ở mức Low bằng tests/performance.mjs với viewport 960 × 640. Mẫu phản ánh nhịp callback requestAnimationFrame, không đo số khung GPU hiển thị.
 
-- Trước điều chỉnh, vùng vẽ 960 × 558, 6 khoảng trong 15,85 giây, khoảng 0,38 Hz. Đã dừng tiến trình sau khi lấy mẫu vì kiểm tra UI tiếp theo chậm.
-- Lần cuối, giảm mật độ điểm ảnh xuống 0,65 trong lúc tự xoay trên renderer phần mềm. Vùng vẽ 624 × 362, 9 khoảng trong 16,24 giây, khoảng 0,55 Hz. JS heap từ 40,56 đến 41,37 MB. Thử ngắn chưa đánh giá được rò rỉ bộ nhớ. Bật lại mật độ 1 khi dừng xoay.
-- Trên cùng môi trường, thử HTML ngoại tuyến với viewport 390 × 844, chụp được trang chủ có xe sau khoảng 12 giây tính cả nạp trang, kiểm tra pixel và chụp ảnh. Không coi đây là thời gian hiển thị khung đầu tiên.
-
-Phần mềm render trên Cloud vẫn rất chậm. Ưu tiên mở bản riêng trên máy có GPU và tăng tốc phần cứng. Chưa xác nhận 60 FPS desktop hay 30 FPS di động. Cần đo median, p95, thời gian tới frame đầu, VRAM, mười chu kỳ thay xe và so ảnh cận cảnh trên các thiết bị thật.
+- Vùng vẽ khi tự xoay 624 × 362, 11 khoảng trong 15,954 giây, khoảng 0,69 Hz. JS heap từ 49,34 đến 50,16 MB. Thử ngắn chưa đánh giá được rò rỉ bộ nhớ. DPR phần mềm 0,65 khi xoay tự động, 1 khi dừng.
+- HTML ngoại tuyến 390 × 844 hoàn tất ảnh chụp đầu có xe sau 10,97 giây. Web 960 × 768 sau 10,42 giây. Thời gian tính cả nạp trang, kiểm tra pixel và chụp ảnh. Chưa đo riêng thời điểm hiển thị khung đầu tiên.
+- Dùng WebGL phần mềm trên Cloud còn chậm. Ưu tiên máy có tăng tốc phần cứng. Chưa xác nhận mục tiêu 60 FPS desktop hoặc 30 FPS di động. Cần đo trung vị, p95, VRAM, thời gian hiển thị frame đầu và nhiều lần đổi mức chi tiết trên máy thật.

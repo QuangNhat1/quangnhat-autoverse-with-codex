@@ -1,3 +1,10 @@
+# 0.4.0 · McLaren 720S từ Blender
+
+- Ghép và kiểm tra Working.rar. Chuyển nguồn chính sang Cycles. Giữ khả năng đọc GLB phiên bản 0.3.0.
+- Dùng lại ảnh logo, biển, vân lốp và hai HDRI. Thêm tùy chọn sơn theo nguồn cùng hai điểm xem chi tiết mới.
+- Tách bốn bánh, giữ cùm phanh cố định. Bật đèn báo hai bên đầu xe. Bổ sung kiểm thử và bản HTML riêng.
+- Chưa có giấy phép công bố, demo V0.2 hoặc kết quả từ GPU thật.
+
 # 0.3.0 · Showroom riêng với xe từ OBJ
 
 - Ghép RAR, loại sân khấu, xuất bốn GLB và kiểm tra đường bao. Dựng lại PBR theo slot.

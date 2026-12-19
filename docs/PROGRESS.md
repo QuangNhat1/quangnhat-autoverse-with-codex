@@ -1,16 +1,18 @@
-# Bàn giao 0.3.0
+# Bàn giao 0.4.0
 
-4/11 mục DONE trong PRODUCT_BACKLOG.md. Các mục có khối lượng khác nhau.
+5/11 mục DONE trong PRODUCT_BACKLOG.md. Số mục hoàn thành không thể hiện tỷ lệ khối lượng.
 
 | Pha | Trạng thái | Kết quả và bước kế |
 |---|---|---|
-|1|IN PROGRESS|Đã ghép, đọc RAR và kiểm kê OBJ. Thiếu Working.rar, bản demo cũ và giấy phép.|
-|2|IN REVIEW|scripts/export_720s.py, scripts/lod.mjs và tests/geometry.mjs tạo, kiểm tra bốn GLB. Cần so sánh với shader và texture gốc.|
-|3|DONE|Next.js chạy với xe thật trong phiên Cloud, npm ci, TypeScript và build đạt.|
-|4|IN REVIEW|components/Rig.tsx và Studio.tsx có camera, HDRI, hai nền, bóng xấp xỉ. Chờ thiết bị thật.|
-|5|IN PROGRESS|data/car.ts, Viewer và Configurator bật theo hash. Đã tách sơn, mâm, cùm phanh, phát sáng và năm điểm. Chưa tách cơ khí, cabin hoặc động cơ.|
-|6|IN PROGRESS|app/page.tsx và style.css dùng xe thật, EN/VI, tải PNG. Thông số vẫn theo đề bài vì proxy từ chối truy cập McLaren.|
-|7|IN PROGRESS|Đã thử hình học, bản web và ngoại tuyến trong Chromium. SwiftShader chậm. Xem PERFORMANCE_REPORT.md.|
-|8|BLOCKED|Đã có gói riêng. Chưa xác minh quyền công bố xe hoặc triển khai Vercel.|
+|1|IN PROGRESS|Đã kiểm hai RAR, bản Blender, FBX, MTL, OBJ và ảnh nhúng. Chưa có mã demo V0.2 hay tài liệu cho phép công bố.|
+|2|DONE|scripts/export_blend.py, prepare.mjs và lod.mjs tạo bốn GLB. Kiểm tra đường bao, ảnh nhúng và trục bánh đạt. Đã đối chiếu ảnh nguồn Cycles. Shader web là xấp xỉ.|
+|3|DONE|Cài sạch, TypeScript, 4 ca unit và production build đều đạt.|
+|4|IN REVIEW|Rig.tsx và Studio.tsx dùng camera, ba nguồn sáng HDR, hai nền, bóng tiếp xúc xấp xỉ. Cần kiểm tra cảm ứng thật.|
+|5|IN PROGRESS|Viewer, Configurator và data/car.ts hỗ trợ cấu hình theo hash, xoay bánh, đèn bên hông trước và bảy điểm. Thiếu dữ liệu cơ khí, cabin và động cơ.|
+|6|IN PROGRESS|Giao diện EN/VI, chụp PNG, bảng chỉnh bánh trên điện thoại. Số liệu vẫn theo đề bài vì proxy trả 403 khi truy cập McLaren.|
+|7|IN PROGRESS|Kiểm tra web và ngoại tuyến, gồm chọn chi tiết bánh và đổi góc xoay. Cần đo trên GPU thật.|
+|8|BLOCKED|Có bản chạy riêng trong Cloud và HTML ngoại tuyến. Chưa có bằng chứng cấp phép công bố lên Vercel.|
 
-Đầu vào và đầu ra riêng trong phiên Cloud ở /workspace/scratch/xe. Tệp gửi cho chủ xe ở /workspace/AutoVerse-720S.zip. Tệp trong Git không bao gồm mô hình. Ưu tiên kiểm tra Working.rar khi có, tìm MTL, bản Blender và texture gốc. Chưa biết gói đó có chứa gì.
+Tại phiên Cloud này, bản sao nguồn nằm trong /workspace/scratch/working/work. GLB và bản đồ ánh sáng nằm ở /workspace/scratch/working/final. Gói của chủ tài nguyên ở /workspace/AutoVerse-720S-v0.4.zip. Ảnh, High và Ultra riêng trong /workspace/AutoVerse/v0.4. Không có tài nguyên xe trên GitHub.
+
+Tiếp theo, xác minh giấy phép và thông số hãng, đối chiếu V0.2 nếu có, thử GPU thật và đánh giá độ phản chiếu của kính. Xem ASSET_AUDIT.md trước khi thay đổi vật liệu hoặc tách thêm cơ khí.
