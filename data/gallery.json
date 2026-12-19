@@ -1,0 +1,13 @@
+{
+  "angles": [
+    ["orange", "Front ¾", "Chéo trước"],
+    ["side", "Side", "Ngang"],
+    ["rear", "Rear ¾", "Chéo sau"],
+    ["wheel", "Wheel", "Bánh xe"],
+    ["nose", "Nose badge", "Logo trước"],
+    ["plate", "Rear plate", "Biển sau"],
+    ["front", "Front", "Trước"],
+    ["top", "Top", "Trên cao"]
+  ],
+  "finishes": ["orange", "white", "black", "blue", "red", "silver"]
+}

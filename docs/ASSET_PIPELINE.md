@@ -18,7 +18,14 @@ Kịch bản kiểm tra hash hai tệp, lấy HDRI 1K, đánh giá modifier, chu
     mkdir -p public/models
     for name in high.glb medium.glb low.glb market.hdr esplanade.hdr; do cp -n "$X/$name" "public/models/v4-$name"; done
     npm run build
-    node scripts/offline.mjs /workspace/AutoVerse-720S-v0.4.html
+    npm start -- -H 127.0.0.1
+
+Giữ máy chủ đang chạy và dùng terminal thứ hai trong checkout. Lệnh render-views dùng Chromium và lấy ảnh từ canvas thật ở mức Medium. Dùng thư mục đích mới. Khi đã có đủ 13 ảnh, chép vào public/models/views, khởi động lại máy chủ để Next nhận tệp mới và tạo gói riêng.
+
+    node scripts/render-views.mjs /workspace/scratch/working/views-new
+    mkdir -p public/models/views
+    cp -n /workspace/scratch/working/views-new/*.webp public/models/views/
+    node scripts/offline.mjs /workspace/AutoVerse-720S-v0.4.1.html
 
 Quy trình 0.3.0 dự phòng dùng scripts/export_720s.py với bản sao OBJ và đường dẫn Ultra mới. Tham khảo commit e63c01d để tái lập đầy đủ bộ cũ. Không chạy scripts/prepare.mjs với OBJ.
 

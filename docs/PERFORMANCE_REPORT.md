@@ -18,3 +18,5 @@ Chromium headless 156.0.8078.79, WebGL 2, ANGLE Vulkan SwiftShader trên Linux g
 - Vùng vẽ khi tự xoay 624 × 362, 11 khoảng trong 15,954 giây, khoảng 0,69 Hz. JS heap từ 49,34 đến 50,16 MB. Thử ngắn chưa đánh giá được rò rỉ bộ nhớ. DPR phần mềm 0,65 khi xoay tự động, 1 khi dừng.
 - HTML ngoại tuyến 390 × 844 hoàn tất ảnh chụp đầu có xe sau 10,97 giây. Web 960 × 768 sau 10,42 giây. Thời gian tính cả nạp trang, kiểm tra pixel và chụp ảnh. Chưa đo riêng thời điểm hiển thị khung đầu tiên.
 - Dùng WebGL phần mềm trên Cloud còn chậm. Ưu tiên máy có tăng tốc phần cứng. Chưa xác nhận mục tiêu 60 FPS desktop hoặc 30 FPS di động. Cần đo trung vị, p95, VRAM, thời gian hiển thị frame đầu và nhiều lần đổi mức chi tiết trên máy thật.
+
+Bản 0.4.1 tài liệu hóa giới hạn khi không có WebGL 2. Đã chạy tests/stills.mjs ở 1366 px trên web và 390 px ngoại tuyến, cả hai đọc được đủ 13 WebP. Đã chạy lại chế độ 3D ngoại tuyến ở 390 px, chụp được ảnh trang chủ sau 9,59 giây. Số đo SwiftShader trên đây là của bản 0.4.0.

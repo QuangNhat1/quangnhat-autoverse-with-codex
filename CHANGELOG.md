@@ -1,3 +1,8 @@
+# 0.4.1 · Chế độ ảnh
+
+- Bổ sung 13 ảnh kết xuất riêng từ canvas. Trình duyệt thiếu WebGL 2 xem được tám góc và sáu màu, dùng chung một ảnh cam.
+- Có thư viện WebP trên cả hai chế độ. Các ảnh và gói HTML chỉ nằm trong Cloud.
+
 # 0.4.0 · McLaren 720S từ Blender
 
 - Ghép và kiểm tra Working.rar. Chuyển nguồn chính sang Cycles. Giữ khả năng đọc GLB phiên bản 0.3.0.

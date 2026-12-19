@@ -26,11 +26,16 @@ const css = readdirSync(dir)
   .filter((f) => f.endsWith(".css"))
   .map((f) => readFileSync(dir + f, "utf8"))
   .join("\n");
+const { angles, finishes } = JSON.parse(
+  readFileSync("data/gallery.json", "utf8"),
+);
+const views = [...new Set([...angles.map(([key]) => key), ...finishes])];
 const scripts = [
   "/models/v4-high.glb",
   "/models/v4-medium.glb",
   "/models/v4-low.glb",
   "/studio.exr",
+  ...views.map((name) => "/models/views/" + name + ".webp"),
   "/models/v4-market.hdr",
   "/models/v4-esplanade.hdr",
 ]

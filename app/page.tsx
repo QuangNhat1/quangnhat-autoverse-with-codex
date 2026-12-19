@@ -21,6 +21,11 @@ import {
   Move3D,
 } from "lucide-react";
 import { car, defaults, lighting, type Light } from "../data/car";
+import {
+  StillViewer,
+  RenderGallery,
+  renderUrl,
+} from "../components/StillViewer";
 import { views } from "../data/views";
 import { loadAsset, type Asset, type Source } from "../components/assets";
 import { Configurator } from "../components/Configurator";
@@ -38,6 +43,7 @@ export default function Page() {
     [error, setError] = useState(false),
     [ready, setReady] = useState(false),
     [light, setLight] = useState<Light>("studio"),
+    [stills, setStills] = useState(false),
     [white, setWhite] = useState(false),
     [spin, setSpin] = useState(false),
     [view, setView] = useState({ id: 0 }),
@@ -52,6 +58,10 @@ export default function Page() {
   const nav = vi
     ? ["Trang chủ", "Khám phá", "Tùy chỉnh", "Thông số", "Thư viện"]
     : ["Home", "Explore", "Configurator", "Specifications", "Gallery"];
+  if (stills) {
+    nav[2] = t("Colors", "Màu xe");
+    nav[4] = t("Photos", "Ảnh xe");
+  }
   const hero = page === 0,
     studio = page === 1 || page === 2,
     config = page === 2,
@@ -65,8 +75,14 @@ export default function Page() {
   useEffect(() => {
     const context = document.createElement("canvas").getContext("webgl2");
     if (!context) {
-      fail();
-      return;
+      const poster = new Image();
+      poster.onload = () => setStills(true);
+      poster.onerror = fail;
+      poster.src = renderUrl("orange");
+
+      return () => {
+        poster.onload = poster.onerror = null;
+      };
     }
     const debug = context.getExtension("WEBGL_debug_renderer_info");
     const software =
@@ -83,6 +99,8 @@ export default function Page() {
           ? "medium"
           : "high",
     });
+  }, []);
+  useEffect(() => {
     const f = () => setFull(!!document.fullscreenElement);
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") hide(false);
@@ -225,12 +243,13 @@ export default function Page() {
         className={
           "stage " +
           (hero ? "hero " : "studio ") +
-          (config ? "custom " : "") +
+          (config && !stills ? "custom " : "") +
           (white && ready && !hero ? "white " : "") +
           (page > 2 ? "away" : "")
         }
       >
         <div className="viewport">
+          {stills && page < 3 && <StillViewer key={page} vi={vi} page={page} />}
           {asset && (
             <Suspense fallback={null}>
               <Viewer
@@ -265,7 +284,7 @@ export default function Page() {
               ))}
             </div>
           )}
-          {!ready && (
+          {!ready && !stills && (
             <div className="prompt" role="status">
               {error ? (
                 <>
@@ -307,14 +326,26 @@ export default function Page() {
             <p>{t("The Art of Performance", "Nghệ thuật hiệu suất")}</p>
             <div className="actions">
               <button className="primary" onClick={() => go(1)}>
-                {t("Explore in 3D", "Khám phá 3D")}
+                {stills
+                  ? t("View angles", "Xem góc xe")
+                  : t("Explore in 3D", "Khám phá 3D")}
                 <ArrowUpRight />
               </button>
               <button className="secondary" onClick={() => go(2)}>
                 <SlidersHorizontal />
-                {t("Configure Your 720S", "Tùy chỉnh 720S")}
+                {stills
+                  ? t("Paint colors", "Màu sơn")
+                  : t("Configure Your 720S", "Tùy chỉnh 720S")}
               </button>
             </div>
+          </div>
+        )}
+        {stills && hero && (
+          <div className="heroHint still-hint">
+            {t(
+              "Photo mode · Enable WebGL 2 for live 3D",
+              "Chế độ ảnh · Bật WebGL 2 để xem 3D",
+            )}
           </div>
         )}
         {ready && hero && (
@@ -503,11 +534,13 @@ export default function Page() {
       )}
       {page === 4 && (
         <section className="content">
-          <small>720S / PNG</small>
+          <small>720S / {stills ? "WEBP" : "PNG"}</small>
           <h2>{nav[4]}</h2>
           <button className="primary" onClick={() => go(1)}>
             <Camera />
-            {t("Open studio to take photos", "Mở studio để chụp ảnh")}
+            {stills
+              ? t("View angles", "Xem góc xe")
+              : t("Open studio to take photos", "Mở studio để chụp ảnh")}
           </button>
           <div className="grid gap-4 md:grid-cols-3 mt-5">
             {photos.map((url, i) => (
@@ -517,6 +550,7 @@ export default function Page() {
               </a>
             ))}
           </div>
+          {(stills || asset?.fromBlend) && <RenderGallery vi={vi} />}
         </section>
       )}
     </main>
